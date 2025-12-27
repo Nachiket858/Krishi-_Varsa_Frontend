@@ -48,7 +48,7 @@ function renderProfileView(user) {
                         </div>
                     </div>
                     <div class="card-body">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl);">
+                        <div class="form-grid">
                             <div>
                                 <h4>Personal Information</h4>
                                 <div class="form-group">
@@ -124,7 +124,7 @@ function renderProfileEdit(user) {
                     </div>
                     <div class="card-body">
                         <form id="profile-form" onsubmit="handleProfileUpdate(event)">
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid">
                                 <div>
                                     ${renderFormField({
         type: 'text',
@@ -146,7 +146,7 @@ function renderProfileEdit(user) {
 
                             <h4 style="margin-top: var(--space-xl); margin-bottom: var(--space-md);">Location</h4>
                             
-                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid-3">
                                 <div>
                                     ${renderFormField({
         type: 'text',

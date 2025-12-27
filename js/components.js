@@ -2,6 +2,63 @@
 // Functions to generate common UI elements
 
 // ========================================
+// Image Utilities
+// ========================================
+/**
+ * Generates a valid image URL (Data URL or legacy file path)
+ * @param {Object|String} image Image data from backend
+ * @param {String} placeholderType 'card', 'thumbnail', or 'detail'
+ * @returns {String} Data URL, file URL, or placeholder
+ */
+function getImageUrl(image, placeholderType = 'card') {
+    const placeholders = {
+        card: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="200"%3E%3Crect width="300" height="200" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="20"%3ENo Image%3C/text%3E%3C/svg%3E',
+        thumbnail: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="50" height="50"%3E%3Crect width="50" height="50" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="10"%3ENo Image%3C/text%3E%3C/svg%3E',
+        detail: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="400"%3E%3Crect width="600" height="400" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24"%3ENo Image%3C/text%3E%3C/svg%3E'
+    };
+
+    const placeholder = placeholders[placeholderType] || placeholders.card;
+
+    if (!image) return placeholder;
+
+    // If it's already a Data URL or filename string
+    if (typeof image === 'string') {
+        if (image.startsWith('data:')) return image;
+        if (image === 'null' || image === 'undefined' || image === '') return placeholder;
+
+        // Handle legacy filenames
+        const filename = image.replace(/\\/g, '/').split('/').pop();
+        const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
+        return `${contentBaseUrl}/uploads/images/${filename}`;
+    }
+
+    // If it's an object { data, contentType }
+    if (image.data && image.contentType) {
+        return `data:${image.contentType};base64,${image.data}`;
+    }
+
+    // If variety image is nested or differently structured
+    if (image.image) return getImageUrl(image.image, placeholderType);
+
+    return placeholder;
+}
+
+/**
+ * Converts a File object to a Base64 string
+ * @param {File} file The file to convert
+ * @returns {Promise<String>} Base64 string (Data URL)
+ */
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
+}
+
+
+// ========================================
 // Toast Notifications
 // ========================================
 function showToast(message, type = 'info', duration = 4000) {
@@ -155,13 +212,25 @@ function renderNavbar() {
         `;
     }
 
+    // Auto-close menu on mobile when a link is clicked
+    setTimeout(() => {
+        const menu = document.getElementById('navbar-menu');
+        if (menu) {
+            menu.addEventListener('click', (e) => {
+                if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') {
+                    menu.classList.remove('active');
+                }
+            });
+        }
+    }, 0);
+
     return `
         <nav class="navbar">
             <div class="navbar-container">
                 <a href="#/" class="navbar-logo">
                     🌾 Krishi Varsa
                 </a>
-                <button class="navbar-toggle" onclick="toggleMobileMenu()">☰</button>
+                <button class="navbar-toggle" onclick="toggleMobileMenu()" aria-label="Toggle navigation">☰</button>
                 <ul class="navbar-menu" id="navbar-menu">
                     ${navLinks}
                 </ul>
@@ -252,17 +321,7 @@ function renderCropCard(crop) {
 // Variety Card
 // ========================================
 function renderVarietyCard(variety) {
-    const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="200"%3E%3Crect width="300" height="200" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="20"%3ENo Image%3C/text%3E%3C/svg%3E';
-
-    // Robust image URL generation
-    let imageSrc = placeholder;
-    if (variety.image && variety.image !== '' && variety.image !== 'null') {
-        const filename = variety.image.toString().replace(/\\/g, '/').split('/').pop();
-        // Remove /api from end of API_BASE_URL to get root URL
-        const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
-        imageSrc = `${contentBaseUrl}/uploads/images/${filename}`;
-    }
-
+    const imageSrc = getImageUrl(variety.image, 'card');
     const cropName = variety.crop?.name || 'Unknown Crop';
     const location = variety.location?.district
         ? `${variety.location.village || ''}, ${variety.location.district}, ${variety.location.state || ''}`.replace(/^,\s*/, '')

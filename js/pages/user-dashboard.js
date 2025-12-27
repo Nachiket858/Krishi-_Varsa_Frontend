@@ -72,15 +72,7 @@ async function renderDashboardOverview() {
                                         </thead>
                                         <tbody>
                                             ${varieties.map(variety => {
-            const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="50" height="50"%3E%3Crect width="50" height="50" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="10"%3ENo Image%3C/text%3E%3C/svg%3E';
-
-            // Robust image URL generation
-            let imageSrc = placeholder;
-            if (variety.image && variety.image !== '' && variety.image !== 'null') {
-                const filename = variety.image.toString().replace(/\\/g, '/').split('/').pop();
-                const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
-                imageSrc = `${contentBaseUrl}/uploads/images/${filename}`;
-            }
+            const imageSrc = getImageUrl(variety.image, 'thumbnail');
 
             const cropName = variety.crop?.name || 'Unknown';
 
@@ -173,7 +165,7 @@ async function renderAddVarietyForm() {
             options: crops.map(crop => ({ value: crop._id, label: crop.name }))
         })}
 
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid">
                                     <div>
                                         ${renderFormField({
             type: 'text',
@@ -199,7 +191,7 @@ async function renderAddVarietyForm() {
                                     </div>
                                 </div>
 
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid">
                                     <div>
                                         ${renderFormField({
             type: 'select',
@@ -231,7 +223,7 @@ async function renderAddVarietyForm() {
                                 </div>
 
                                 <h4 class="mt-xl mb-md">Location Information</h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid-3">
                                     <div>
                                         ${renderFormField({
             type: 'text',
@@ -355,7 +347,7 @@ async function renderEditVarietyForm(varietyId) {
             options: crops.map(crop => ({ value: crop._id, label: crop.name }))
         })}
 
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid">
                                     <div>
                                         ${renderFormField({
             type: 'text',
@@ -382,7 +374,7 @@ async function renderEditVarietyForm(varietyId) {
                                     </div>
                                 </div>
 
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid">
                                     <div>
                                         ${renderFormField({
             type: 'select',
@@ -415,7 +407,7 @@ async function renderEditVarietyForm(varietyId) {
                                 </div>
 
                                 <h4 class="mt-xl mb-md">Location Information</h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid-3">
                                     <div>
                                         ${renderFormField({
             type: 'text',
@@ -471,23 +463,19 @@ async function renderEditVarietyForm(varietyId) {
             value: variety.notes || ''
         })}
 
-                                ${variety.image ? (() => {
-                const filename = variety.image.toString().replace(/\\/g, '/').split('/').pop();
-                const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
-                return `
+                                 ${variety.image ? `
                                     <div class="form-group">
                                         <label class="form-label">Current Image</label>
-                                        <img src="${contentBaseUrl}/uploads/images/${filename}" alt="${variety.name}" style="max-width: 200px; border-radius: var(--radius-md);" onerror="this.style.display='none'">
+                                        <img src="${getImageUrl(variety.image)}" alt="${variety.name}" style="max-width: 200px; border-radius: var(--radius-md);" onerror="this.style.display='none'">
                                     </div>
-                                    `;
-            })() : ''}
+                                    ` : ''}
 
                                 ${renderFormField({
-                type: 'file',
-                name: 'image',
-                label: 'Update Image',
-                helpText: 'Leave empty to keep current image'
-            })}
+            type: 'file',
+            name: 'image',
+            label: 'Update Image',
+            helpText: 'Leave empty to keep current image'
+        })}
 
                                 <div class="flex gap-md mt-xl">
                                     <button type="submit" class="btn btn-primary btn-lg">
@@ -522,31 +510,39 @@ async function handleAddVariety(event) {
     const form = event.target;
     const formData = new FormData(form);
 
-    // Convert special characteristics from comma-separated to array
+    // Construct the data object
+    const varietyData = {
+        crop: formData.get('crop'),
+        name: formData.get('name'),
+        type: formData.get('type'),
+        germplasmType: formData.get('germplasmType'),
+        threatLevel: formData.get('threatLevel'),
+        contactNumber: formData.get('contactNumber'),
+        detailedDescription: formData.get('detailedDescription'),
+        notes: formData.get('notes'),
+        location: {
+            village: formData.get('village') || '',
+            district: formData.get('district') || '',
+            state: formData.get('state') || ''
+        }
+    };
+
+    // Convert special characteristics
     const characteristics = formData.get('specialCharacteristics');
     if (characteristics) {
-        formData.delete('specialCharacteristics');
-        characteristics.split(',').forEach(char => {
-            formData.append('specialCharacteristics', char.trim());
-        });
+        varietyData.specialCharacteristics = characteristics.split(',').map(char => char.trim()).filter(char => char !== '');
     }
-
-    // Add location as nested object
-    const village = formData.get('village');
-    const district = formData.get('district');
-    const state = formData.get('state');
-
-    formData.delete('village');
-    formData.delete('district');
-    formData.delete('state');
-
-    formData.append('location[village]', village || '');
-    formData.append('location[district]', district || '');
-    formData.append('location[state]', state || '');
 
     try {
         showLoading('Submitting variety...');
-        const response = await api.createVariety(formData);
+
+        // Handle Image conversion to Base64
+        const imageFile = formData.get('image');
+        if (imageFile && imageFile.size > 0) {
+            varietyData.image = await fileToBase64(imageFile);
+        }
+
+        const response = await api.createVariety(varietyData);
         hideLoading();
 
         if (response.success) {
@@ -567,31 +563,39 @@ async function handleUpdateVariety(event, varietyId) {
     const form = event.target;
     const formData = new FormData(form);
 
+    // Construct the data object
+    const varietyData = {
+        crop: formData.get('crop'),
+        name: formData.get('name'),
+        type: formData.get('type'),
+        germplasmType: formData.get('germplasmType'),
+        threatLevel: formData.get('threatLevel'),
+        contactNumber: formData.get('contactNumber'),
+        detailedDescription: formData.get('detailedDescription'),
+        notes: formData.get('notes'),
+        location: {
+            village: formData.get('village') || '',
+            district: formData.get('district') || '',
+            state: formData.get('state') || ''
+        }
+    };
+
     // Convert special characteristics
     const characteristics = formData.get('specialCharacteristics');
     if (characteristics) {
-        formData.delete('specialCharacteristics');
-        characteristics.split(',').forEach(char => {
-            if (char.trim()) formData.append('specialCharacteristics', char.trim());
-        });
+        varietyData.specialCharacteristics = characteristics.split(',').map(char => char.trim()).filter(char => char !== '');
     }
-
-    // Add location
-    const village = formData.get('village');
-    const district = formData.get('district');
-    const state = formData.get('state');
-
-    formData.delete('village');
-    formData.delete('district');
-    formData.delete('state');
-
-    formData.append('location[village]', village || '');
-    formData.append('location[district]', district || '');
-    formData.append('location[state]', state || '');
 
     try {
         showLoading('Updating variety...');
-        const response = await api.updateVariety(varietyId, formData);
+
+        // Handle Image conversion to Base64 if a new one is selected
+        const imageFile = formData.get('image');
+        if (imageFile && imageFile.size > 0) {
+            varietyData.image = await fileToBase64(imageFile);
+        }
+
+        const response = await api.updateVariety(varietyId, varietyData);
         hideLoading();
 
         if (response.success) {

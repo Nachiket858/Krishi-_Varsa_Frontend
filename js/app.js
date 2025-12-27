@@ -4,25 +4,41 @@
 class App {
     constructor() {
         // Global helper to load images via CORS if direct load fails (e.g. due to CORP)
-        window.fallbackLoadImage = async (img, url) => {
+        window.fallbackLoadImage = async (img, urlOrData) => {
             if (img.dataset.tried === 'true') return;
             img.dataset.tried = 'true';
+
             try {
-                // If url is relative or just filename, construct full URL
-                let fetchUrl = url;
-                if (!url.startsWith('http') && !url.startsWith('data:')) {
-                    // Handle filename only or path
-                    const filename = url.replace(/\\/g, '/').split('/').pop();
+                // If it's already a Data URL, we shouldn't really be here unless it's broken
+                if (urlOrData && urlOrData.toString().startsWith('data:')) {
+                    img.src = urlOrData;
+                    return;
+                }
+
+                // Use getImageUrl to normalize the URL
+                let fetchUrl = typeof getImageUrl === 'function' ? getImageUrl(urlOrData) : urlOrData;
+
+                // If still not a full URL or data URL, try to construct it (legacy)
+                if (fetchUrl && !fetchUrl.startsWith('http') && !fetchUrl.startsWith('data:')) {
+                    const filename = fetchUrl.replace(/\\/g, '/').split('/').pop();
                     const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
                     fetchUrl = `${contentBaseUrl}/uploads/images/${filename}`;
                 }
+
+                if (!fetchUrl || fetchUrl.startsWith('data:image/svg')) return;
 
                 const response = await fetch(fetchUrl);
                 if (response.ok) {
                     const blob = await response.blob();
                     img.src = URL.createObjectURL(blob);
                 }
-            } catch (err) { console.warn('Error fetching image fallback:', err); }
+            } catch (err) {
+                console.warn('Error fetching image fallback:', err);
+                // Last resort: show placeholder
+                if (typeof getImageUrl === 'function') {
+                    img.src = getImageUrl(null);
+                }
+            }
         };
 
         this.routes = {

@@ -27,15 +27,7 @@ async function renderVarietyDetailPage() {
             `;
         }
 
-        const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="400"%3E%3Crect width="600" height="400" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24"%3ENo Image%3C/text%3E%3C/svg%3E';
-
-        // Robust image URL generation
-        let imageSrc = placeholder;
-        if (variety.image && variety.image !== '' && variety.image !== 'null') {
-            const filename = variety.image.toString().replace(/\\/g, '/').split('/').pop();
-            const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
-            imageSrc = `${contentBaseUrl}/uploads/images/${filename}`;
-        }
+        const imageSrc = getImageUrl(variety.image, 'detail');
 
         const cropName = variety.crop?.name || 'Unknown Crop';
         const scientificName = variety.crop?.scientificName || '';
@@ -56,7 +48,7 @@ async function renderVarietyDetailPage() {
 
                     <div class="card">
                         <div class="card-body">
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2xl);">
+                            <div class="form-grid" style="gap: var(--space-2xl);">
                                 <!-- Image Section -->
                                 <div>
                                     <img 
@@ -144,7 +136,7 @@ async function renderVarietyDetailPage() {
                             <!-- Contributor Info -->
                             <div class="mt-2xl pt-lg" style="border-top: 1px solid #e5e7eb;">
                                 <h4 class="mb-md">Contributor Information</h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                                <div class="form-grid">
                                     <div>
                                         <label class="form-label">Contributed By</label>
                                         <p class="font-semibold">${contributorName}</p>

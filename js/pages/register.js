@@ -17,7 +17,7 @@ async function renderRegisterPage() {
                     </div>
                     <div class="card-body">
                         <form id="register-form" onsubmit="handleRegister(event)">
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid">
                                 <div>
                                     ${renderFormField({
         type: 'text',
@@ -38,7 +38,7 @@ async function renderRegisterPage() {
                                 </div>
                             </div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid">
                                 <div>
                                     ${renderFormField({
         type: 'password',
@@ -60,7 +60,7 @@ async function renderRegisterPage() {
                                 </div>
                             </div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid">
                                 <div>
                                     ${renderFormField({
         type: 'select',
@@ -92,7 +92,7 @@ async function renderRegisterPage() {
 
                             <h3 style="margin-top: var(--space-xl); margin-bottom: var(--space-md);">Location Information</h3>
                             
-                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-lg);">
+                            <div class="form-grid-3">
                                 <div>
                                     ${renderFormField({
         type: 'text',

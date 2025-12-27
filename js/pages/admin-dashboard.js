@@ -383,16 +383,7 @@ async function renderAdminVarieties() {
                             </thead>
                             <tbody>
                                 ${varieties.map(variety => {
-            const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="50" height="50"%3E%3Crect width="50" height="50" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="10"%3ENo Image%3C/text%3E%3C/svg%3E';
-
-            // Robust image URL generation
-            let imageSrc = placeholder;
-            if (variety.image && variety.image !== 'undefined' && variety.image !== 'null') {
-                // Extract just the filename, handling both / and \ separators
-                const filename = variety.image.toString().replace(/\\/g, '/').split('/').pop();
-                const contentBaseUrl = API_BASE_URL.replace(/\/api\/?$/, '');
-                imageSrc = `${contentBaseUrl}/uploads/images/${filename}`;
-            }
+            const imageSrc = getImageUrl(variety.image, 'thumbnail');
 
             const cropName = variety.crop?.name || 'Unknown';
             const contributorName = variety.contributor?.name || 'Unknown';

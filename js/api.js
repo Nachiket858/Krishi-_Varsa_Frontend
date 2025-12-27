@@ -192,18 +192,17 @@ class APIClient {
         });
     }
 
-    async createVariety(formData) {
-        // formData should be a FormData object for image upload
+    async createVariety(varietyData) {
         return this.request('/varieties', {
             method: 'POST',
-            body: formData,
+            body: JSON.stringify(varietyData),
         });
     }
 
-    async updateVariety(varietyId, formData) {
+    async updateVariety(varietyId, varietyData) {
         return this.request(`/varieties/${varietyId}`, {
             method: 'PUT',
-            body: formData,
+            body: JSON.stringify(varietyData),
         });
     }
 
